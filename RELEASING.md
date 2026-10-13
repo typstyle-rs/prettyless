@@ -46,12 +46,13 @@ supported; build metadata (`+...`) is rejected.
 
 ## Failure recovery
 
-- For transient or configuration failures, use **Re-run failed jobs**. Rerunning
-  all jobs is also safe: existing artifacts are verified before being skipped.
-- Existing crates must be unyanked, pass registry checksum verification, and
-  match the clean tagged commit, manifests, and source files. Lockfile changes and generated-manifest
-  comments/order are allowed. Existing GitHub Releases must be published and
-  match the tag's commit, title, prerelease status, and changelog notes.
-  Conflicts stop the workflow and require inspection.
+- If publishing succeeded but the GitHub Release job failed, rerun only
+  `github-release`. If the Release already exists, inspect it manually.
+- If publishing failed, check crates.io before retrying. Rerun publishing only
+  after confirming the version is absent. If the version exists, verify it is
+  the intended release and complete the GitHub Release manually from the existing
+  tag and its changelog entry; mark prereleases accordingly.
+- Full reruns do not skip existing crates or GitHub Releases. Publishing and
+  Release creation errors stop the workflow; existing Releases are not overwritten.
 - Never move or delete a release tag. Source or workflow fixes need a new
   version/tag because reruns use the original tagged source and workflow.
