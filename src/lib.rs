@@ -193,18 +193,21 @@ where
 }
 
 impl<'a> Pretty<'a, BoxAllocator> for BoxDoc<'a> {
+    #[inline]
     fn pretty(self, allocator: &'a BoxAllocator) -> DocBuilder<'a, BoxAllocator> {
         DocBuilder(allocator, self.into())
     }
 }
 
 impl<'a> Pretty<'a, RcAllocator> for RcDoc<'a> {
+    #[inline]
     fn pretty(self, allocator: &'a RcAllocator) -> DocBuilder<'a, RcAllocator> {
         DocBuilder(allocator, self.into())
     }
 }
 
 impl<'a> Pretty<'a, Arena<'a>> for RefDoc<'a> {
+    #[inline]
     fn pretty(self, allocator: &'a Arena<'a>) -> DocBuilder<'a, Arena<'a>> {
         DocBuilder(allocator, self.into())
     }
@@ -214,6 +217,7 @@ impl<'a, D> Pretty<'a, D> for BuildDoc<'a, D::Doc>
 where
     D: ?Sized + DocAllocator<'a>,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         DocBuilder(allocator, self)
     }
@@ -223,6 +227,7 @@ impl<'a, D> Pretty<'a, D> for Doc<'a, D::Doc>
 where
     D: ?Sized + DocAllocator<'a>,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         DocBuilder(allocator, self.into())
     }
@@ -232,6 +237,7 @@ impl<'a, D> Pretty<'a, D> for DocBuilder<'a, D>
 where
     D: ?Sized + DocAllocator<'a>,
 {
+    #[inline]
     fn pretty(self, _: &'a D) -> DocBuilder<'a, D> {
         self
     }
@@ -242,6 +248,7 @@ where
     D: ?Sized + DocAllocator<'a>,
     T: Pretty<'a, D>,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         match self {
             Some(x) => x.pretty(allocator),
@@ -254,6 +261,7 @@ impl<'a, D> Pretty<'a, D> for &'a str
 where
     D: ?Sized + DocAllocator<'a>,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.text(self)
     }
@@ -263,6 +271,7 @@ impl<'a, D> Pretty<'a, D> for &'a String
 where
     D: ?Sized + DocAllocator<'a>,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         self[..].pretty(allocator)
     }
@@ -272,6 +281,7 @@ impl<'a, D> Pretty<'a, D> for String
 where
     D: ?Sized + DocAllocator<'a>,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.text(self)
     }
@@ -284,6 +294,7 @@ where
     &'a S: Pretty<'a, D>,
     S::Owned: Pretty<'a, D>,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         match self {
             std::borrow::Cow::Borrowed(s) => s.pretty(allocator),
@@ -309,6 +320,7 @@ where
     /// let doc = ["a", "b", "c"].pretty(&arena);
     /// assert_eq!(doc.print(80).to_string(), "abc");
     /// ```
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.concat(self)
     }
@@ -346,6 +358,7 @@ macro_rules! impl_pretty_for_tuples {
             D: ?Sized + DocAllocator<'a>,
         {
             /// The unit type pretty-prints as the empty document.
+            #[inline]
             fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
                 allocator.nil()
             }
