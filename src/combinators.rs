@@ -60,6 +60,7 @@ macro_rules! token_combinator {
         where
             D: ?Sized + DocAllocator<'a>,
         {
+            #[inline]
             fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
                 allocator.$method()
             }
@@ -85,6 +86,7 @@ macro_rules! unary_combinator {
             D: ?Sized + DocAllocator<'a>,
             T: Pretty<'a, D> + Sized,
         {
+            #[inline]
             fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
                 allocator.pretty(self.0).$fn_name()
             }
@@ -112,6 +114,7 @@ macro_rules! binary_combinator {
             T: Pretty<'a, D> + Sized,
             U: Pretty<'a, D> + Sized,
         {
+            #[inline]
             fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
                 self.0.pretty(allocator).$fn_name(self.1.pretty(allocator))
             }
@@ -121,47 +124,47 @@ macro_rules! binary_combinator {
 
 // === Leaf combinators ===
 
-token_combinator!(
+token_combinator! {
     /// An empty document.
     nil, Nil, nil
-);
-token_combinator!(
+}
+token_combinator! {
     /// A document that fails to render, aborting the left branch of a [`union`].
     fail, Fail, fail
-);
-token_combinator!(
+}
+token_combinator! {
     /// A line break that always breaks.
     hard_line, HardLine, hard_line
-);
-token_combinator!(
+}
+token_combinator! {
     /// A line break, or nothing when the enclosing group fits on one line.
     line_or_nil, LineOrNil, line_
-);
-token_combinator!(
+}
+token_combinator! {
     /// A line break, or a space when the enclosing group fits on one line.
     line_or_space, LineOrSpace, line
-);
-token_combinator!(
+}
+token_combinator! {
     /// A grouped [`line_or_nil`]. It forms its own group, so it stays nil whenever it fits, even
     /// inside an enclosing group that breaks.
     soft_line_or_nil, SoftLineOrNil, softline_
-);
-token_combinator!(
+}
+token_combinator! {
     /// A grouped [`line_or_space`]. It forms its own group, so it stays a space whenever it fits,
     /// even inside an enclosing group that breaks.
     soft_line_or_space, SoftLineOrSpace, softline
-);
-token_combinator!(
+}
+token_combinator! {
     /// A line break omitted when the current line has no nonempty text.
     ///
     /// This primitive has no flat alternative; use [`flat_alt`] to supply one. A pending line
     /// suffix counts as content. See [`Doc::WeakLine`](crate::Doc::WeakLine).
     weak_line, WeakLine, weak_line
-);
-token_combinator!(
+}
+token_combinator! {
     /// A single space.
     space, Space, space
-);
+}
 
 /// A run of `count` spaces.
 #[inline]
@@ -177,18 +180,19 @@ impl<'a, D> Pretty<'a, D> for Spaces
 where
     D: ?Sized + DocAllocator<'a>,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.spaces(self.0)
     }
 }
 
-token_combinator!(
+token_combinator! {
     /// A deferred space, omitted at the start of a line and normally at its end.
     ///
     /// Consecutive weak spaces accumulate; nonempty text and line suffixes commit them. See
     /// [`Doc::WeakSpace`](crate::Doc::WeakSpace).
     weak_space, WeakSpace, weak_space
-);
+}
 
 /// Renders `value` with its [`Display`](std::fmt::Display) impl, like
 /// [`DocAllocator::as_string`](crate::DocAllocator::as_string).
@@ -218,6 +222,7 @@ where
     D: ?Sized + DocAllocator<'a>,
     T: std::fmt::Display,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.as_string(self.0)
     }
@@ -251,15 +256,16 @@ where
     D: ?Sized + DocAllocator<'a>,
     S: Into<std::borrow::Cow<'a, str>>,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.multiline_text(self.0)
     }
 }
 
-token_combinator!(
+token_combinator! {
     /// Forces the parent group to break.
     expand_parent, ExpandParent, expand_parent
-);
+}
 
 // === Nesting ===
 
@@ -304,6 +310,7 @@ where
     D: ?Sized + DocAllocator<'a>,
     T: Pretty<'a, D> + Sized,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         self.1.pretty(allocator).nest(self.0)
     }
@@ -311,25 +318,25 @@ where
 
 // === Layout ===
 
-unary_combinator!(
+unary_combinator! {
     /// Lays `doc` out on a single line if it fits, otherwise on multiple lines.
     group, Group
-);
+}
 
-unary_combinator!(
+unary_combinator! {
     /// Sets the indentation of `doc` to the current column.
     align, Align
-);
+}
 
-unary_combinator!(
+unary_combinator! {
     /// Dedents `doc` to the root (column 0).
     dedent_to_root, DedentToRoot
-);
+}
 
-unary_combinator!(
+unary_combinator! {
     /// Forces `doc` to render flat; a hard line inside makes it fail.
     flatten, Flatten
-);
+}
 
 // === Trailing content ===
 
@@ -348,6 +355,7 @@ where
     D: ?Sized + DocAllocator<'a>,
     T: Pretty<'a, D> + Sized,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.line_suffix(self.0)
     }
@@ -355,12 +363,12 @@ where
 
 // === Alternatives ===
 
-binary_combinator!(
+binary_combinator! {
     /// Renders `left` if it fits, otherwise `right`.
     union, Union, left, right
-);
+}
 
-binary_combinator!(
+binary_combinator! {
     /// Like [`union`], but only requires `left` to fit on its first line.
     ///
     /// ```
@@ -375,9 +383,9 @@ binary_combinator!(
     /// assert_eq!(doc.print(10).to_string(), "short\nlong long long");
     /// ```
     partial_union, PartialUnion, left, right
-);
+}
 
-binary_combinator!(
+binary_combinator! {
     /// Renders `broken` when the enclosing group breaks, and `flat` when it fits on one line.
     ///
     /// ```
@@ -391,7 +399,7 @@ binary_combinator!(
     /// assert_eq!(doc.print(2).to_string(), "a\nb");
     /// ```
     flat_alt, FlatAlt, broken, flat
-);
+}
 
 // === Iteration ===
 
@@ -420,6 +428,7 @@ where
     I: IntoIterator,
     I::Item: Pretty<'a, D>,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.concat(self.0)
     }
@@ -464,6 +473,7 @@ where
     I::Item: Pretty<'a, D>,
     S: Pretty<'a, D> + Clone,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.intersperse(self.0, self.1)
     }
@@ -494,6 +504,7 @@ where
     T: Pretty<'a, D> + Sized,
     D::Doc: Clone,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.pretty(self.0).repeat(self.1)
     }
@@ -535,6 +546,7 @@ where
     D: ?Sized + DocAllocator<'a>,
     F: Fn(usize) -> D::Doc + 'a,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.on_column(self.0)
     }
@@ -561,6 +573,7 @@ where
     D: ?Sized + DocAllocator<'a>,
     F: Fn(usize) -> D::Doc + 'a,
 {
+    #[inline]
     fn pretty(self, allocator: &'a D) -> DocBuilder<'a, D> {
         allocator.on_nesting(self.0)
     }

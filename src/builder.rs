@@ -55,8 +55,14 @@ where
     where
         E: Pretty<'a, D>,
     {
-        let Self(allocator, _) = self;
+        let allocator = self.0;
         let that = that.pretty(allocator);
+        self.append_doc(that)
+    }
+
+    #[inline(never)]
+    fn append_doc(self, that: Self) -> Self {
+        let Self(allocator, _) = self;
         match (&*self, &*that) {
             (Doc::Nil, _) => that,
             (_, Doc::Nil) => self,
@@ -382,8 +388,11 @@ where
     where
         E: Into<BuildDoc<'a, D::Doc>>,
     {
+        self.union_doc(other.into())
+    }
+
+    fn union_doc(self, other: BuildDoc<'a, D::Doc>) -> Self {
         let Self(allocator, this) = self;
-        let other = other.into();
         let doc = Doc::Union(allocator.alloc_cow(this), allocator.alloc_cow(other));
         Self(allocator, doc.into())
     }
@@ -408,8 +417,11 @@ where
     where
         E: Into<BuildDoc<'a, D::Doc>>,
     {
+        self.partial_union_doc(other.into())
+    }
+
+    fn partial_union_doc(self, other: BuildDoc<'a, D::Doc>) -> Self {
         let Self(allocator, this) = self;
-        let other = other.into();
         let doc = Doc::PartialUnion(allocator.alloc_cow(this), allocator.alloc_cow(other));
         Self(allocator, doc.into())
     }
@@ -519,6 +531,7 @@ where
     P: Pretty<'a, D>,
 {
     type Output = Self;
+    #[inline]
     fn add(self, other: P) -> Self::Output {
         self.append(other)
     }
@@ -529,6 +542,7 @@ where
     D: ?Sized + DocAllocator<'a>,
     P: Pretty<'a, D>,
 {
+    #[inline]
     fn add_assign(&mut self, other: P) {
         *self = Self(self.0, std::mem::take(&mut self.1)).append(other)
     }
