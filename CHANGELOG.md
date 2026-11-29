@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.4.1 (2026-11-29)
+
 ### Performance
 
 - Reduce duplicated code in downstream builds by sharing document construction across operand types in `DocBuilder::append`, `union`, and `partial_union`. Add inlining hints to `Pretty::pretty` implementations and builder operators.
