@@ -11,12 +11,6 @@ fn deferred(width: usize) -> RenderOptions {
     RenderOptions::new(width).with_indentation_policy(IndentationPolicy::Deferred)
 }
 
-/// Materializes a document for the places that must store one: arrays, loops and the print
-/// macros, which go through `BoxAllocator`.
-fn boxed<'a>(doc: impl Pretty<'a, BoxAllocator>) -> DocBuilder<'a, BoxAllocator> {
-    BoxAllocator.pretty(doc)
-}
-
 #[test]
 fn empty_input_is_nil_and_break_free_input_is_text() {
     let a = Arena::new();
@@ -52,21 +46,21 @@ fn borrowed_and_owned_sources_are_equivalent() {
 
 #[test]
 fn input_terminators_are_preserved() {
-    assert_print!(80, boxed(multiline_text("a\nb")), "a\nb");
+    assert_print!(80, multiline_text("a\nb"), "a\nb");
     // CRLF counts as one break and is emitted verbatim, not rewritten to LF.
-    assert_print!(80, boxed(multiline_text("a\r\nb")), "a\r\nb");
-    assert_print!(80, boxed(multiline_text("a\rb")), "a\rb");
-    assert_print!(80, boxed(multiline_text("a\r\nb\rc\nd")), "a\r\nb\rc\nd");
+    assert_print!(80, multiline_text("a\r\nb"), "a\r\nb");
+    assert_print!(80, multiline_text("a\rb"), "a\rb");
+    assert_print!(80, multiline_text("a\r\nb\rc\nd"), "a\r\nb\rc\nd");
     // A break may be the whole input.
-    assert_print!(80, boxed(multiline_text("\n")), "\n");
+    assert_print!(80, multiline_text("\n"), "\n");
 }
 
 #[test]
 fn blank_lines_are_preserved() {
-    assert_print!(80, boxed(multiline_text("a\n\nb")), "a\n\nb");
-    assert_print!(80, boxed(multiline_text("a\n\n\nb")), "a\n\n\nb");
+    assert_print!(80, multiline_text("a\n\nb"), "a\n\nb");
+    assert_print!(80, multiline_text("a\n\n\nb"), "a\n\n\nb");
     // Only whitespace on a line is preserved verbatim.
-    assert_print!(80, boxed(multiline_text("a\n \t\nb")), "a\n \t\nb");
+    assert_print!(80, multiline_text("a\n \t\nb"), "a\n \t\nb");
 }
 
 #[test]
@@ -80,8 +74,8 @@ fn terminal_breaks_count() {
 
     // A document after the terminal break starts on the new line, not on a
     // phantom empty line after it.
-    assert_print!(80, boxed((multiline_text("a\n"), "b")), "a\nb");
-    assert_print!(80, boxed((multiline_text("a\n\nb\n"), "c")), "a\n\nb\nc");
+    assert_print!(80, (multiline_text("a\n"), "b"), "a\nb");
+    assert_print!(80, (multiline_text("a\n\nb\n"), "c"), "a\n\nb\nc");
 }
 
 #[test]
@@ -99,7 +93,7 @@ fn first_line_starts_at_the_current_position() {
     // The first line does follow the current line's continuation indentation.
     assert_print!(
         80,
-        boxed(nest(2)((hard_line(), multiline_text("a\nb")))),
+        nest(2)((hard_line(), multiline_text("a\nb"))),
         "\n  a\nb"
     );
 }
@@ -107,22 +101,22 @@ fn first_line_starts_at_the_current_position() {
 #[test]
 fn embedded_lines_ignore_surrounding_nesting() {
     // The node and separated texts render identically without nesting...
-    assert_print!(80, boxed(multiline_text("a\nb")), "a\nb");
-    assert_print!(80, boxed(("a", hard_line(), "b")), "a\nb");
+    assert_print!(80, multiline_text("a\nb"), "a\nb");
+    assert_print!(80, ("a", hard_line(), "b"), "a\nb");
     // ...but under `nest` the node's embedded lines stay at the root while a
     // separated hard line inherits the nesting.
-    assert_print!(80, boxed(nest(2)(multiline_text("a\nb"))), "a\nb");
-    assert_print!(80, boxed(nest(2)(("a", hard_line(), "b"))), "a\n  b");
+    assert_print!(80, nest(2)(multiline_text("a\nb")), "a\nb");
+    assert_print!(80, nest(2)(("a", hard_line(), "b")), "a\n  b");
 
     // The same for `align` and `dedent`-style offsets.
-    assert_print!(80, boxed(align(multiline_text("a\n  b"))), "a\n  b");
+    assert_print!(80, align(multiline_text("a\n  b")), "a\n  b");
 }
 
 #[test]
 fn terminal_break_leaves_column_zero() {
     // An embedded terminal break writes no generated indentation: the
     // following document continues at column zero, whatever the nesting says.
-    assert_print!(80, boxed(nest(2)((multiline_text("a\n"), "b"))), "a\nb");
+    assert_print!(80, nest(2)((multiline_text("a\n"), "b")), "a\nb");
 
     // Inside `align` too, and across a quoting pair.
     let a = Arena::new();
@@ -142,17 +136,17 @@ fn terminal_break_leaves_column_zero() {
 fn all_breaks_are_policy_agnostic() {
     // Embedded breaks emit no generated indentation under either policy, so
     // blank embedded lines stay empty and nesting never leaks into them.
-    let doc = boxed(nest(2)(multiline_text("a\n\nb")));
+    let doc = nest(2)(multiline_text("a\n\nb"));
     assert_print!(80, doc.clone(), "a\n\nb");
     assert_print_with!(deferred(80), doc, "a\n\nb");
 
     // The document after a terminal break starts at column zero under both.
-    let doc = boxed(nest(2)((multiline_text("a\n\nb\n"), "c")));
+    let doc = nest(2)((multiline_text("a\n\nb\n"), "c"));
     assert_print!(80, doc.clone(), "a\n\nb\nc");
     assert_print_with!(deferred(80), doc, "a\n\nb\nc");
 
     // A terminal break at end of output gains no trailing indentation.
-    let doc = boxed(nest(2)(multiline_text("a\n")));
+    let doc = nest(2)(multiline_text("a\n"));
     assert_print!(0, doc.clone(), "a\n");
     assert_print_with!(deferred(80), doc, "a\n");
 }
@@ -160,19 +154,11 @@ fn all_breaks_are_policy_agnostic() {
 #[test]
 fn weak_whitespace_resets_at_embedded_breaks() {
     // A weak space before the node is committed by the first line's text.
-    assert_print!(
-        80,
-        boxed(("a", weak_space(), multiline_text("b\nc"))),
-        "a b\nc"
-    );
+    assert_print!(80, ("a", weak_space(), multiline_text("b\nc")), "a b\nc");
     // An empty first line commits nothing, and the break drops the space.
-    assert_print!(
-        80,
-        boxed(("a", weak_space(), multiline_text("\nc"))),
-        "a\nc"
-    );
+    assert_print!(80, ("a", weak_space(), multiline_text("\nc")), "a\nc");
     // Weak spaces between embedded lines cannot occur; none are invented.
-    assert_print!(80, boxed(multiline_text("a\n\nb")), "a\n\nb");
+    assert_print!(80, multiline_text("a\n\nb"), "a\n\nb");
 }
 
 #[test]
@@ -196,62 +182,54 @@ fn suffixes_stay_queued_across_embedded_breaks() {
     // keeps its contents intact.
     assert_print!(
         80,
-        boxed(("a", line_suffix(" // 1"), multiline_text("\"b\nc\""))),
+        ("a", line_suffix(" // 1"), multiline_text("\"b\nc\"")),
         "a\"b\nc\" // 1"
     );
     // At end of output the suffix lands on the node's last line...
     assert_print!(
         80,
-        boxed(("a", line_suffix(" // 1"), multiline_text("b\nc"))),
+        ("a", line_suffix(" // 1"), multiline_text("b\nc")),
         "ab\nc // 1"
     );
     // ...or on the empty line a terminal break left behind.
     assert_print!(
         80,
-        boxed(("a", line_suffix(" // 1"), multiline_text("b\n"))),
+        ("a", line_suffix(" // 1"), multiline_text("b\n")),
         "ab\n // 1"
     );
     // A suffix queued after the node flushes at the end of output too.
     assert_print!(
         80,
-        boxed((multiline_text("a\n"), line_suffix(" // 1"), "b")),
+        (multiline_text("a\n"), line_suffix(" // 1"), "b"),
         "a\nb // 1"
     );
     // The next structural break after the node flushes it.
     assert_print!(
         80,
-        boxed((
+        (
             multiline_text("a\nb"),
             line_suffix(" // 1"),
             hard_line(),
             "c"
-        )),
+        ),
         "a\nb // 1\nc"
     );
     // Pending weak whitespace is dropped at an embedded break; the later flush
     // of an empty suffix commits only what is still pending.
     assert_print!(
         80,
-        boxed(("a", weak_space(), line_suffix(nil()), multiline_text("\nc"))),
+        ("a", weak_space(), line_suffix(nil()), multiline_text("\nc")),
         "a\nc"
     );
 }
 
 #[test]
 fn groups_cannot_fit_multiline_text_flat() {
-    assert_print!(
-        80,
-        boxed(group(("[", multiline_text("a\nb"), "]"))),
-        "[a\nb]"
-    );
-    assert_print!(
-        2,
-        boxed(group(("[", multiline_text("a\nb"), "]"))),
-        "[a\nb]"
-    );
+    assert_print!(80, group(("[", multiline_text("a\nb"), "]")), "[a\nb]");
+    assert_print!(2, group(("[", multiline_text("a\nb"), "]")), "[a\nb]");
 
     // An explicit flat alternative supplies the flat representation.
-    let doc = boxed(group(("[", flat_alt(multiline_text("a\nb"), "a; b"), "]")));
+    let doc = group(("[", flat_alt(multiline_text("a\nb"), "a; b"), "]"));
     assert_print!(80, doc.clone(), "[a; b]");
     assert_print!(4, doc, "[a\nb]");
 }
@@ -259,59 +237,40 @@ fn groups_cannot_fit_multiline_text_flat() {
 #[test]
 fn flat_layout_fails() {
     // A forced-flat multiline text fails to render...
-    let mut s = String::new();
-    assert!(
-        boxed(flatten(multiline_text("a\nb")))
-            .render_fmt(80, &mut s)
-            .is_err()
-    );
+    assert_print_fails!(80, flatten(multiline_text("a\nb")));
 
     // ...exactly like the same content written as separated nodes, so the
     // result never depends on the representation.
-    let mut s = String::new();
-    assert!(
-        boxed(flatten(("a", hard_line(), "b")))
-            .render_fmt(80, &mut s)
-            .is_err()
-    );
+    assert_print_fails!(80, flatten(("a", hard_line(), "b")));
 
     // A hard line nested in a flattened document fails too.
-    let mut s = String::new();
-    assert!(
-        boxed(flatten(("a", hard_line(), "b", hard_line(), "c")))
-            .render_fmt(80, &mut s)
-            .is_err()
-    );
+    assert_print_fails!(80, flatten(("a", hard_line(), "b", hard_line(), "c")));
 
     // Inside a union the failed flat branch falls back to the alternative.
-    assert_print!(
-        80,
-        boxed(boxed(multiline_text("a\nb")).flatten().union("a; b")),
-        "a; b"
-    );
+    assert_print!(80, union(flatten(multiline_text("a\nb")), "a; b"), "a; b");
 }
 
 #[test]
 fn union_measures_every_line_of_the_preferred_branch() {
-    let doc = boxed(union(
+    let doc = union(
         multiline_text("aaaa\nbbbbbbbbbb"),
         multiline_text("aaaa\ntiny"),
-    ));
+    );
     // Every line fits at width 10.
     assert_print!(10, doc.clone(), "aaaa\nbbbbbbbbbb");
     // The second line overflows at width 4, so the branch is rolled back.
     assert_print!(4, doc, "aaaa\ntiny");
 
     // The first line is measured from the column it starts at.
-    let doc = boxed((
+    let doc = (
         "key: ",
         union(multiline_text("three\nx"), multiline_text("hi\nx")),
-    ));
+    );
     assert_print!(10, doc.clone(), "key: three\nx");
     assert_print!(7, doc, "key: hi\nx");
 
     // A middle line can be the widest, even when the payload ends in a break.
-    let doc = boxed(union(multiline_text("a\r\nlongest\rb\n"), "fallback"));
+    let doc = union(multiline_text("a\r\nlongest\rb\n"), "fallback");
     assert_print!(7, doc.clone(), "a\r\nlongest\rb\n");
     assert_print!(6, doc, "fallback");
 }
@@ -320,18 +279,18 @@ fn union_measures_every_line_of_the_preferred_branch() {
 fn union_rollback_restores_suffixes_queued_in_the_branch() {
     // The suffix queued inside the preferred branch is discarded with it when
     // a later line of the node overflows.
-    let doc = boxed(union(
+    let doc = union(
         (
             "a",
             line_suffix(" // s"),
             multiline_text("bbbb\ncccccccccccc"),
         ),
         multiline_text("abbbb\ndd"),
-    ));
+    );
     assert_print!(8, doc, "abbbb\ndd");
 
     // When the branch fits, the suffix survives and flushes at end of output.
-    let doc = boxed(("a", line_suffix(" // s"), multiline_text("bbbb\ncc")));
+    let doc = ("a", line_suffix(" // s"), multiline_text("bbbb\ncc"));
     assert_print!(80, doc, "abbbb\ncc // s");
 }
 
@@ -394,10 +353,10 @@ fn nested_unions_preserve_transferred_output_and_rollback() {
 
 #[test]
 fn partial_union_measures_through_the_first_break() {
-    let doc = boxed(partial_union(
+    let doc = partial_union(
         multiline_text("short\nlong long long"),
         multiline_text("short\nshort"),
-    ));
+    );
     // Only the first line has to fit; the rest of the node is not measured.
     assert_print!(10, doc, "short\nlong long long");
 
@@ -418,19 +377,19 @@ fn partial_union_measures_through_the_first_break() {
 
 #[test]
 fn unicode_line_widths_are_measured_per_line() {
-    let doc = boxed(union(multiline_text("你好\nx"), multiline_text("ab\ncd")));
+    let doc = union(multiline_text("你好\nx"), multiline_text("ab\ncd"));
     // Each CJK character is two columns wide.
     assert_print!(4, doc.clone(), "你好\nx");
     assert_print!(3, doc, "ab\ncd");
 
     // Tabs measure as zero width, like in text documents; no expansion.
-    assert_print!(80, boxed(multiline_text("a\tb\nc")), "a\tb\nc");
+    assert_print!(80, multiline_text("a\tb\nc"), "a\tb\nc");
 }
 
 #[test]
 fn unbreakable_lines_may_overflow() {
-    assert_print!(3, boxed(multiline_text("a\nunbreakable")), "a\nunbreakable");
-    assert_print!(3, boxed(multiline_text("unbreakable\na")), "unbreakable\na");
+    assert_print!(3, multiline_text("a\nunbreakable"), "a\nunbreakable");
+    assert_print!(3, multiline_text("unbreakable\na"), "unbreakable\na");
 }
 
 #[test]
@@ -539,7 +498,7 @@ fn static_constructors_match_the_allocator() {
     assert_eq!(doc.print(80).to_string(), "a\nb");
 
     let doc: BuildDoc<'static, BoxDoc<'static>> = BuildDoc::multiline_text("a\nb");
-    assert_eq!(BoxAllocator.pretty(doc).print(80).to_string(), "a\nb");
+    assert_print!(80, doc, "a\nb");
 }
 
 #[test]
