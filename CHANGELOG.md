@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Breaking:** `Doc` is now `#[non_exhaustive]` so future releases can add document variants. Downstream matches on `Doc` must include a catch-all arm.
+
 ## v0.4.1 (2026-11-29)
 
 ### Performance

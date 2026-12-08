@@ -20,8 +20,12 @@ pub trait StaticDoc<'a>: DocPtr<'a> {
 /// The concrete document type. This type is not meant to be used directly. Instead use the static
 /// functions on `Doc` or the methods on an `DocAllocator`.
 ///
+/// New document variants may be added in future releases. Matches outside this crate must include
+/// a catch-all arm.
+///
 /// The `T` parameter is used to abstract over pointers to `Doc`. See `RefDoc` and `BoxDoc` for how
 /// it is used
+#[non_exhaustive]
 #[derive(Clone, Default)]
 pub enum Doc<'a, T>
 where
