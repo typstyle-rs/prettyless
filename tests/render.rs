@@ -207,18 +207,15 @@ fn hang2(
 
 #[test]
 fn hang_lambda2() {
-    let from = BoxAllocator
-        .pretty((
-            BoxAllocator
-                .pretty(("let", BoxDoc::line(), "x", BoxDoc::line(), "="))
-                .group(),
-            BoxDoc::line(),
-            "\\y ->",
-        ))
-        .group()
-        .into_doc();
+    let from = doc!((
+        doc!(("let", BoxDoc::line(), "x", BoxDoc::line(), "=")).group(),
+        BoxDoc::line(),
+        "\\y ->",
+    ))
+    .group()
+    .into_doc();
 
-    let body = BoxAllocator.pretty("y").group().into_doc();
+    let body = doc!("y").group().into_doc();
 
     let trailer = BoxDoc::nil();
 
@@ -233,25 +230,21 @@ fn hang_lambda2() {
 
 #[test]
 fn union2() {
-    let from = BoxAllocator
-        .pretty((
-            BoxAllocator
-                .pretty(("let", BoxDoc::line(), "x", BoxDoc::line(), "="))
-                .group(),
-            BoxDoc::line(),
-            "(",
-        ))
-        .group()
-        .into_doc();
+    let from = doc!((
+        doc!(("let", BoxDoc::line(), "x", BoxDoc::line(), "=")).group(),
+        BoxDoc::line(),
+        "(",
+    ))
+    .group()
+    .into_doc();
 
-    let body = BoxAllocator
-        .pretty((
-            BoxAllocator.pretty(("x", ",")).group(),
-            BoxDoc::line(),
-            BoxAllocator.pretty(("1234567890", ",")).group(),
-        ))
-        .group()
-        .into_doc();
+    let body = doc!((
+        doc!(("x", ",")).group(),
+        BoxDoc::line(),
+        doc!(("1234567890", ",")).group(),
+    ))
+    .group()
+    .into_doc();
 
     let trailer = BoxDoc::line_().append(")");
 
@@ -382,13 +375,12 @@ fn union_after_overflow_still_chooses_fitting_layout() {
 
 #[test]
 fn pretty_cow() {
-    let doc = BoxAllocator
-        .pretty((
-            Cow::<str>::Borrowed("abc"),
-            BoxDoc::line(),
-            Cow::<str>::Owned("123".to_string()),
-        ))
-        .group();
+    let doc = doc!((
+        Cow::<str>::Borrowed("abc"),
+        BoxDoc::line(),
+        Cow::<str>::Owned("123".to_string()),
+    ))
+    .group();
 
     test_snapshot!(8, doc, @"abc 123");
 }
@@ -410,7 +402,8 @@ fn deferred_suffix_failure_does_not_fall_back_to_another_union_branch() {
     let a = Arena::new();
     let doc = (a.text("a") + a.line_suffix(a.fail())).union(a.text("x")) + a.text("b");
     let mut out = String::new();
-    assert!(doc.render_fmt(2, &mut out).is_err());
+    let failed = std::fmt::Write::write_fmt(&mut out, format_args!("{}", doc.print(2))).is_err();
+    assert!(failed);
     assert_eq!(out, "ab");
 }
 

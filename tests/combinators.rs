@@ -147,9 +147,7 @@ fn concat_materializes_in_order() {
 
 #[test]
 fn intersperse_accepts_shared_token_separator() {
-    let doc = BoxAllocator
-        .pretty(intersperse(line_or_space())(["a", "b", "c"]))
-        .group();
+    let doc = group(intersperse(line_or_space())(["a", "b", "c"]));
 
     assert_print!(doc.clone(), "a b c");
     assert_print!(3, doc, "a\nb\nc");
@@ -159,8 +157,8 @@ fn intersperse_accepts_shared_token_separator() {
 fn intersperse_separator_function_is_reusable() {
     let spaced = intersperse(line_or_space());
 
-    let first = BoxAllocator.pretty(spaced(["a", "b"])).group();
-    let second = BoxAllocator.pretty(spaced(["c", "d"])).group();
+    let first = group(spaced(["a", "b"]));
+    let second = group(spaced(["c", "d"]));
 
     assert_print!(first, "a b");
     assert_print!(second, "c d");
@@ -187,7 +185,7 @@ fn combinators_compose_with_docs_macro() {
 fn on_column_defers_column_lookup() {
     let doc = (
         "prefix ",
-        on_column(|column| BoxAllocator.pretty(("col ", as_string(column))).into_doc()),
+        on_column(|column| doc!(("col ", as_string(column))).into_doc()),
     );
 
     assert_print!(doc, "prefix col 7");
@@ -196,9 +194,7 @@ fn on_column_defers_column_lookup() {
 #[cfg(feature = "contextual")]
 #[test]
 fn on_nesting_defers_nesting_lookup() {
-    let doc = nest(4)(on_nesting(|level| {
-        BoxAllocator.pretty(as_string(level)).into_doc()
-    }));
+    let doc = nest(4)(on_nesting(|level| doc!(as_string(level)).into_doc()));
 
     assert_print!(doc, "4");
 }

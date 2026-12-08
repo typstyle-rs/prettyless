@@ -8,11 +8,6 @@ fn deferred(width: usize) -> RenderOptions {
     RenderOptions::new(width).with_indentation_policy(IndentationPolicy::Deferred)
 }
 
-/// Materializes a document for the few places that must store one: arrays, loops and snapshots.
-fn boxed<'a>(doc: impl Pretty<'a, BoxAllocator>) -> DocBuilder<'a, BoxAllocator> {
-    BoxAllocator.pretty(doc)
-}
-
 /// An empty text document; an empty string would produce `nil` instead.
 fn empty_text() -> DocBuilder<'static, BoxAllocator> {
     BoxAllocator.ascii_text("")
@@ -20,7 +15,7 @@ fn empty_text() -> DocBuilder<'static, BoxAllocator> {
 
 /// An empty text with an explicit length of zero, as [`Doc::TextWithLen`].
 fn empty_text_with_len() -> DocBuilder<'static, BoxAllocator> {
-    boxed(Doc::TextWithLen(0, empty_text().into_doc()))
+    doc!(Doc::TextWithLen(0, empty_text().into_doc()))
 }
 
 /// Asserts that `doc` renders as `expected` under either indentation policy.
@@ -32,8 +27,8 @@ fn assert_policies(width: usize, doc: impl Pretty<'static, BoxAllocator> + Clone
 
 /// Asserts that both indentation policies render `doc` identically at every width below 10.
 #[track_caller]
-fn assert_policy_agnostic(doc: impl Pretty<'static, BoxAllocator> + Clone) {
-    let doc = boxed(doc);
+fn assert_policy_agnostic(pretty: impl Pretty<'static, BoxAllocator> + Clone) {
+    let doc = doc!(pretty);
     for width in 0..10 {
         assert_eq!(
             doc.print(width).to_string(),
@@ -48,7 +43,7 @@ fn test_hard_line() {
     let doc = nest(2)(("aaa", hard_line(), hard_line(), "bbb"));
 
     // Eager indentation (the default) follows each break immediately.
-    test_snapshot!(80, boxed(doc.clone()), @"aaa\n  \n  bbb");
+    test_snapshot!(80, doc!(doc.clone()), @"aaa\n  \n  bbb");
 
     assert_print_with!(deferred(80), doc, "aaa\n\n  bbb");
 }
@@ -144,7 +139,7 @@ fn test_weak_space() {
         "bbb",
     ));
 
-    test_snapshot!(80, boxed(doc), @"aaa\n  bbb");
+    test_snapshot!(80, doc!(doc), @"aaa\n  bbb");
 }
 
 #[test]
@@ -161,7 +156,7 @@ fn test_weak_line() {
         ")",
     );
 
-    test_snapshot!(80, boxed(doc), @"(\n  aaa, // comment\n  bbb,\n)");
+    test_snapshot!(80, doc!(doc), @"(\n  aaa, // comment\n  bbb,\n)");
 }
 
 #[test]
@@ -359,7 +354,7 @@ fn union_fallback_preserves_outer_suffixes() {
 
 #[test]
 fn union_rollback_restores_suffixes_consumed_by_nested_successful_branches() {
-    for end in [boxed(fail()), boxed("toolong")] {
+    for end in [doc!(fail()), doc!("toolong")] {
         let inner = union((line_suffix("I"), weak_line(), "ok"), "r");
         let left = (inner, line_suffix("J"), weak_line(), end);
         let doc = ("p", weak_space(), line_suffix("O"), union(left, "x"));
@@ -382,9 +377,9 @@ fn nested_union_commits_flush_each_suffix_once() {
 #[test]
 fn mandatory_breaks_preserve_blank_lines_without_indentation() {
     let breaking = [
-        boxed(hard_line()),
-        boxed(line_or_space()),
-        boxed(line_or_nil()),
+        doc!(hard_line()),
+        doc!(line_or_space()),
+        doc!(line_or_nil()),
     ];
     for line in breaking {
         assert_print_with!(
@@ -398,7 +393,7 @@ fn mandatory_breaks_preserve_blank_lines_without_indentation() {
             "a\n    \n    \n    b"
         );
     }
-    for line in [boxed(soft_line_or_space()), boxed(soft_line_or_nil())] {
+    for line in [doc!(soft_line_or_space()), doc!(soft_line_or_nil())] {
         assert_policies(0, nest(4)(("a", line, "b")), "a\n    b");
     }
     let doc = nest(4)((repeat(3)(hard_line()), empty_text(), weak_space()));
